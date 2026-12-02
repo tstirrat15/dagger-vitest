@@ -1324,13 +1324,21 @@ type VitestTestResults {
 # A JS string literal: single, double, or backtick without interpolation.
 let stringLiteral = `'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|` + "`" + `(?:[^` + "`" + `$\\]|\\[\s\S])*` + "`"
 
+# A JS string literal for masking: as stringLiteral, but a template may hold
+# substitutions. Leaving them out would let a template with one go unmatched
+# at its opening backtick, and the scan then match from its closing backtick
+# to the next template's opening one, masking the code between as a string.
+# A template nested in a substitution splits the match in two, which masks
+# its outer parts and leaves the nested text as code: brackets stay balanced.
+let maskedLiteral = `'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|` + "`" + `(?:[^` + "`" + `\\]|\\[\s\S])*` + "`"
+
 # A JS regex literal body and flags.
 let regexLiteral = `/(?:[^/\\\n\[*]|\\.|\[(?:[^\]\\\n]|\\.)*\])(?:[^/\\\n\[]|\\.|\[(?:[^\]\\\n]|\\.)*\])*/[a-z]*`
 
 # Comments, strings and regex literals: everything whose brackets are not
 # code. A regex literal is recognized only after a character that can precede
 # an expression, captured so masking keeps it.
-let tokenPattern = `//[^\n]*|/\*[\s\S]*?\*/|` + stringLiteral + `|([:\[,(=!&|?]\s*)` + regexLiteral
+let tokenPattern = `//[^\n]*|/\*[\s\S]*?\*/|` + maskedLiteral + `|([:\[,(=!&|?]\s*)` + regexLiteral
 
 # A run of n filler characters.
 let fill(n: Int!, char: String!): String! {

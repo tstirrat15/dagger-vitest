@@ -443,6 +443,38 @@ type E2e {
   }
 
   """
+  Template literals with substitutions mask whole: the code between one
+  template's closing backtick and the next one's opening backtick stays
+  code, so the suites and tests there keep their names.
+  """
+  templateLiteralsCheck: Void @check {
+    let ws = directory
+      .withNewFile("vitest.config.mjs", "export default {}\n")
+      .withNewFile(
+        "templates.test.js",
+        "import { describe, expect, it } from 'vitest'\n" +
+          "const key = (a, b) => `$" + "{a}{$" + "{b}}`\n" +
+          "describe('first', () => {\n" +
+          "  const s = `x-$" + "{'y'}`\n" +
+          "  it('one', () => { expect(s).toBe('x-y') })\n" +
+          "})\n" +
+          "describe('second', () => {\n" +
+          "  const t = `$" + "{key('x', 'y')} $" + "{`nested $" + "{1}`}`\n" +
+          "  it('two', () => { expect(t).toBe('x{y} nested 1') })\n" +
+          "})\n" +
+          "it(`$" + "{'templated'}`, () => {})\n",
+      )
+      .asWorkspace
+    let files = vitest.projects(ws).get(key: ".").testFiles(ws)
+    assertPaths(
+      files.get(key: "templates.test.js").tests.keys,
+      ["first > one", "second > two", "*"],
+      "tests of templates.test.js",
+    )
+    null
+  }
+
+  """
   A project whose Vitest config extends Vitest's default include and
   exclude:
 
